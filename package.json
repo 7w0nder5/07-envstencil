@@ -1,0 +1,41 @@
+{
+  "name": "envstencil",
+  "version": "0.1.0",
+  "description": "Compare an environment file's key set with an explicit JSON contract without exposing values.",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "envstencil": "./src/cli.js"
+  },
+  "files": [
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "check": "node scripts/check.js",
+    "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage",
+    "test:coverage:gate": "node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-functions=90",
+    "test:package": "node scripts/package-smoke.js"
+  },
+  "engines": {
+    "node": ">=22.21.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/7w0nder5/07-envstencil.git"
+  },
+  "bugs": {
+    "url": "https://github.com/7w0nder5/07-envstencil/issues"
+  },
+  "homepage": "https://github.com/7w0nder5/07-envstencil#readme",
+  "keywords": [
+    "dotenv",
+    "environment",
+    "contract",
+    "security",
+    "cli"
+  ],
+  "license": "MIT"
+}

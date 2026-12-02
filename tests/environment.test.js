@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+import { parseEnv } from "node:util";
+import { checkEnvironment, compareKeySets } from "../src/core.js";
+import { parseEnvironmentKeys } from "../src/environment.js";
+import { hasErrorCode, temporaryDirectory, writeContract } from "./helpers.js";
+
+test("environment parsing follows Node comments, export, quotes, and multiline rules", () => {
+  const source = `# ignored
+export ALPHA = one
+HASH = "value # retained"
+MULTILINE = 'first
+second'
+ZED = unquoted # trailing comment
+`;
+  assert.deepEqual(
+    parseEnvironmentKeys(source),
+    ["ALPHA", "HASH", "MULTILINE", "ZED"],
+  );
+});
+
+test("duplicate declarations use Node last-wins semantics and one effective key", () => {
+  const source = "SAME=first-value\nSAME=last-value\nOTHER=value\n";
+  assert.equal(parseEnv(source).SAME, "last-value");
+  assert.deepEqual(
+    parseEnvironmentKeys(source),
+    ["OTHER", "SAME"],
+  );
+});
+
+test("actual environment keys must match the exact key grammar", () => {
+  for (const source of [
+    "BAD-NAME=value\n",
+    "1BAD=value\n",
+    "BAD.NAME=value\n",
+  ]) {
+    assert.throws(() => parseEnvironmentKeys(source), hasErrorCode("INVALID_KEY"));
+  }
+});
+
+test("key comparison emits byte-sorted missing and unexpected arrays", () => {
+  assert.deepEqual(
+    compareKeySets(["A", "M", "Z"], ["B", "Z", "a"]),
+    { missing: ["A", "M"], unexpected: ["B", "a"] },
+  );
+  assert.deepEqual(compareKeySets([], []), { missing: [], unexpected: [] });
+});
+
+test("complete check does not alter either input", async (t) => {
+  const directory = await temporaryDirectory(t);
+  const environment = path.join(directory, "values.env");
+  const contract = await writeContract(directory, ["A", "B"]);
+  await writeFile(environment, "A=first secret\nB=second secret\n", "utf8");
+  const before = await Promise.all([readFile(environment), readFile(contract)]);
+
+  assert.deepEqual(await checkEnvironment(environment, contract), {
+    missing: [],
+    unexpected: [],
+  });
+
+  const after = await Promise.all([readFile(environment), readFile(contract)]);
+  assert.deepEqual(after, before);
+});
