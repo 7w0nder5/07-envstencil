@@ -48,6 +48,14 @@ test("key comparison emits byte-sorted missing and unexpected arrays", () => {
   assert.deepEqual(compareKeySets([], []), { missing: [], unexpected: [] });
 });
 
+test("a full unmatched tail can contain 130,000 keys within the input limit", () => {
+  const keys = Array.from({ length: 130_000 }, (_, i) =>
+    "K" + i.toString(36).padStart(4, "0"));
+  assert.ok(Buffer.byteLength(JSON.stringify({ schemaVersion: 1, keys })) < 1024 * 1024);
+  assert.deepEqual(compareKeySets(keys, []), { missing: keys, unexpected: [] });
+  assert.deepEqual(compareKeySets([], keys), { missing: [], unexpected: keys });
+});
+
 test("complete check does not alter either input", async (t) => {
   const directory = await temporaryDirectory(t);
   const environment = path.join(directory, "values.env");

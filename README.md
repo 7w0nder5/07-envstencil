@@ -1,21 +1,22 @@
-# EnvStencil
+# EnvStencil · Catch missing environment variables before deployment
 
-EnvStencil compares the exact key set parsed from one environment file with an explicit JSON contract. It reports missing and unexpected key names in deterministic order without printing environment values.
+Keep a list of required names in JSON. EnvStencil compares it with an environment file and prints the missing and unexpected names. Values stay out of the report and are never loaded into `process.env`.
 
-The project is a zero-runtime-dependency Node.js command-line tool. It does not modify either input, populate `process.env`, expand variables, or send data over the network.
+[简体中文](README.zh-CN.md)
 
-Chinese documentation: [README.zh-CN.md](README.zh-CN.md)
+## Try a missing key
 
-## Quick start
-
-EnvStencil requires Node.js 22.21.0 or newer.
+Run this with Node.js 22.21.0 or newer. The sample file defines only `NODE_ENV`, so the check exits with status 1.
 
 ```sh
-git clone https://github.com/7w0nder5/07-envstencil.git
-cd 07-envstencil
-npm ci --ignore-scripts
-node ./src/cli.js --help
+node ./src/cli.js check ./examples/local.env --contract ./examples/env.contract.json
 ```
+
+```json
+{"missing":["DATABASE_URL"],"unexpected":[]}
+```
+
+## Check your own configuration
 
 Create a contract such as `env.contract.json`:
 
@@ -59,7 +60,7 @@ Environment syntax follows Node.js's stable [`util.parseEnv`](https://nodejs.org
 
 The environment file and contract file must each be an ordinary leaf file, not a symbolic link. Symbolic links in parent path components may resolve normally. Each raw input may be at most 1,048,576 bytes; a larger file is rejected before parsing. Reads are bounded and the file type, size, device, inode, modification time, and change time are checked around the read. A change during the read is an error.
 
-Both inputs must be strict UTF-8 and must not start with a UTF-8 BOM. Reading can update file access times. These checks reduce accidental races but do not make EnvStencil a sandbox for a hostile concurrently changing file system.
+Both inputs must be strict UTF-8 and must not start with a UTF-8 BOM. The two reads run concurrently and finish before validation proceeds. When both reads fail, the environment-file diagnostic has fixed priority. Reading can update file access times. These checks reduce accidental races. Hostile concurrent filesystem changes remain outside EnvStencil's security boundary.
 
 ## Output and exit codes
 

@@ -104,6 +104,19 @@ test("directories are rejected as non-regular inputs", async (t) => {
   );
 });
 
+test("simultaneous input failures use deterministic environment-first priority", async (t) => {
+  const environmentDirectory = await temporaryDirectory(t);
+  const contractDirectory = await temporaryDirectory(t);
+
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    await assert.rejects(
+      checkEnvironment(environmentDirectory, contractDirectory),
+      (error) => error.code === "INVALID_INPUT_FILE"
+        && error.message.startsWith("environment file must be a regular file"),
+    );
+  }
+});
+
 test("symbolic-link parent directories are resolved while leaf files remain ordinary", async (t) => {
   const directory = await temporaryDirectory(t);
   const realParent = path.join(directory, "real-parent");
@@ -168,6 +181,7 @@ test("reader requests bounded chunks", async (t) => {
   await fs.writeFile(input, " ".repeat(200_000), "utf8");
   const originalOpen = fs.open.bind(fs);
   let largestRequest = 0;
+  const readBuffers = new Set();
 
   t.mock.method(fs, "open", async (...args) => {
     const handle = await originalOpen(...args);
@@ -177,6 +191,7 @@ test("reader requests bounded chunks", async (t) => {
         if (property === "read") {
           return async (...readArgs) => {
             largestRequest = Math.max(largestRequest, readArgs[2]);
+            readBuffers.add(readArgs[0]);
             return originalRead(...readArgs);
           };
         }
@@ -189,6 +204,7 @@ test("reader requests bounded chunks", async (t) => {
   assert.equal((await readInputFile(input, "environment file")).length, 200_000);
   assert.equal(largestRequest <= 64 * 1024, true);
   assert.equal(largestRequest > 0, true);
+  assert.equal(readBuffers.size, 1);
 });
 
 test("reader rejects a file that changes during the read", async (t) => {

@@ -1,21 +1,22 @@
-# EnvStencil
+# EnvStencil · 部署前查出漏配的环境变量
 
-EnvStencil 将一个环境文件解析出的精确键集合与显式 JSON 合同进行比较。它以确定顺序报告缺失和意外键名，不打印环境变量值。
+本地能启动，部署时才发现忘了配置 `DATABASE_URL`。把必需的键名放进一份 JSON 清单，EnvStencil 就能在 CI 中列出缺失和多余的键。报告不包含变量值，程序也不会把配置加载进 `process.env`。
 
-本项目是零运行时依赖的 Node.js 命令行工具。它不修改任何输入，不写入 `process.env`，不展开变量，也不向网络发送数据。
+[English](README.md)
 
-English documentation: [README.md](README.md)
+## 跑一次缺项检查
 
-## 快速开始
-
-EnvStencil 需要 Node.js 22.21.0 或更高版本。
+使用 Node.js 22.21.0 或更高版本。示例文件只有 `NODE_ENV`，因此下面的命令返回 `1`。
 
 ```sh
-git clone https://github.com/7w0nder5/07-envstencil.git
-cd 07-envstencil
-npm ci --ignore-scripts
-node ./src/cli.js --help
+node ./src/cli.js check ./examples/local.env --contract ./examples/env.contract.json
 ```
+
+```json
+{"missing":["DATABASE_URL"],"unexpected":[]}
+```
+
+## 检查自己的配置
 
 创建 `env.contract.json` 等合同文件：
 
@@ -59,7 +60,7 @@ envstencil --version
 
 环境文件与合同文件都必须是普通叶节点文件，不能是符号链接；父级路径分量中的符号链接可正常解析。每份原始输入最大为 1,048,576 字节，超过此上限会在解析前被拒绝。读取有明确边界，并会在读取前后复核文件类型、大小、设备号、inode、修改时间和状态变更时间；读取期间发生变化会报错。
 
-两份输入都必须是严格 UTF-8，且不得以 UTF-8 BOM 开头。读取可能更新文件访问时间。这些检查可减少意外竞态，但不会把 EnvStencil 变成可对抗恶意并发文件系统变化的沙箱。
+两份输入都必须是严格 UTF-8，且不得以 UTF-8 BOM 开头。两次读取并发执行，并在进入校验前全部结束；两份输入同时读取失败时，固定优先报告环境文件错误。读取可能更新文件访问时间。这些检查可减少意外竞态。恶意并发文件系统变化不在 EnvStencil 的安全边界内。
 
 ## 输出与退出码
 

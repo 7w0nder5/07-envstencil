@@ -88,12 +88,12 @@ export async function readInputFile(input, label) {
       throw changed(label);
     }
 
-    const chunks = [];
+    const expectedSize = Number(openedStats.size);
+    const buffer = Buffer.allocUnsafe(Math.min(MAX_INPUT_BYTES + 1, expectedSize + 1));
     let total = 0;
-    while (true) {
-      const capacity = Math.min(READ_BUFFER_BYTES, MAX_INPUT_BYTES - total + 1);
-      const buffer = Buffer.allocUnsafe(capacity);
-      const { bytesRead } = await handle.read(buffer, 0, capacity, total);
+    while (total < buffer.length) {
+      const capacity = Math.min(READ_BUFFER_BYTES, buffer.length - total);
+      const { bytesRead } = await handle.read(buffer, total, capacity, total);
       if (bytesRead === 0) break;
       total += bytesRead;
       if (total > MAX_INPUT_BYTES) {
@@ -102,7 +102,6 @@ export async function readInputFile(input, label) {
           `${label} exceeds ${MAX_INPUT_BYTES} bytes`,
         );
       }
-      chunks.push(buffer.subarray(0, bytesRead));
     }
 
     const finalHandleStats = await handle.stat({ bigint: true });
@@ -123,7 +122,7 @@ export async function readInputFile(input, label) {
     } catch (cause) {
       throw ioFailure("close", label, resolved, cause);
     }
-    bytes = Buffer.concat(chunks, total);
+    bytes = buffer.subarray(0, total);
   } catch (cause) {
     if (cause instanceof EnvStencilError) throw cause;
     throw ioFailure("read", label, resolved, cause);

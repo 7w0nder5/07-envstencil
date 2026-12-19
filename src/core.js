@@ -24,22 +24,25 @@ export function compareKeySets(expectedKeys, actualKeys) {
     }
   }
 
-  missing.push(...expectedKeys.slice(expectedIndex));
-  unexpected.push(...actualKeys.slice(actualIndex));
+  // A contract near the file size limit can exceed the engine's argument limit.
+  while (expectedIndex < expectedKeys.length) {
+    missing.push(expectedKeys[expectedIndex++]);
+  }
+  while (actualIndex < actualKeys.length) {
+    unexpected.push(actualKeys[actualIndex++]);
+  }
   return { missing, unexpected };
 }
 
 export async function checkEnvironment(environmentInput, contractInput) {
-  let environmentSource;
-  let contractSource;
-  [environmentSource, contractSource] = await Promise.all([
+  const [environmentResult, contractResult] = await Promise.allSettled([
     readInputFile(environmentInput, "environment file"),
     readInputFile(contractInput, "contract file"),
   ]);
+  if (environmentResult.status === "rejected") throw environmentResult.reason;
+  if (contractResult.status === "rejected") throw contractResult.reason;
 
-  const expectedKeys = parseContract(contractSource);
-  contractSource = undefined;
-  const actualKeys = parseEnvironmentKeys(environmentSource);
-  environmentSource = undefined;
+  const expectedKeys = parseContract(contractResult.value);
+  const actualKeys = parseEnvironmentKeys(environmentResult.value);
   return compareKeySets(expectedKeys, actualKeys);
 }
