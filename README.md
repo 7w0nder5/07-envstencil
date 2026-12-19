@@ -36,10 +36,19 @@ Check one environment file:
 node ./src/cli.js check ./.env --contract ./env.contract.json
 ```
 
-When installed from the repository, the same three invocation forms are available through the `envstencil` executable:
+To start a contract from an existing environment file, write the key-only output to a file and review it before using it in CI:
+
+```sh
+node ./src/cli.js contract ./.env.example > ./env.contract.json
+```
+
+This command parses only the selected file and writes sorted key names. It never writes environment values.
+
+When installed from the repository, the same four invocation forms are available through the `envstencil` executable:
 
 ```text
 envstencil check <env-file> --contract <contract.json>
+envstencil contract <env-file>
 envstencil --help
 envstencil --version
 ```
@@ -62,6 +71,8 @@ The environment file and contract file must each be an ordinary leaf file, not a
 
 Both inputs must be strict UTF-8 and must not start with a UTF-8 BOM. The two reads run concurrently and finish before validation proceeds. When both reads fail, the environment-file diagnostic has fixed priority. Reading can update file access times. These checks reduce accidental races. Hostile concurrent filesystem changes remain outside EnvStencil's security boundary.
 
+Generated contract JSON, including its final LF, is limited to the same 1,048,576-byte boundary. If it would be larger, `contract` exits with status `2` and leaves standard output empty, so every successful output remains readable by a later check.
+
 ## Output and exit codes
 
 Every completed check writes one compact JSON object followed by LF. Object key order is fixed:
@@ -70,11 +81,17 @@ Every completed check writes one compact JSON object followed by LF. Object key 
 {"missing":[],"unexpected":[]}
 ```
 
-The arrays contain key names only and are sorted by raw UTF-8 bytes. Exit status is:
+`contract` writes the same compact, LF-terminated form accepted by later checks:
+
+```json
+{"schemaVersion":1,"keys":["DATABASE_URL","NODE_ENV"]}
+```
+
+All arrays contain key names only and are sorted by raw UTF-8 bytes. Exit status is:
 
 | Status | Meaning |
 | ---: | --- |
-| `0` | The key sets match, or `--help`/`--version` completed. |
+| `0` | The key sets match, or `contract`/`--help`/`--version` completed. |
 | `1` | The check completed and the key sets differ. |
 | `2` | Invocation, path, I/O, UTF-8, JSON, contract, or environment parsing failed. |
 
@@ -82,7 +99,7 @@ On status `2`, standard output is empty and standard error is one line in the fo
 
 ## Security boundary
 
-EnvStencil proves only that two parsed key sets match. It does not prove who created either file, whether values are safe or correct, or whether the contract is complete. Key names and file paths can themselves be sensitive; protect result logs and contracts accordingly.
+EnvStencil proves only that two parsed key sets match. It does not prove who created either file, whether values are safe or correct, or whether the contract is complete. A generated contract reflects only the selected environment file at read time and must be reviewed before use. Key names and file paths can themselves be sensitive; protect result logs and contracts accordingly.
 
 See [SECURITY.md](SECURITY.md) for vulnerability reporting guidance and the complete boundary.
 
@@ -104,7 +121,7 @@ EnvStencil does not provide:
 
 - value, type, default, format, or strength validation;
 - variable expansion or `process.env` loading;
-- contract inference from source code, directory scans, or profiles;
+- contract inference from source code, directory scans, or profiles; generation reads one explicitly selected environment file;
 - encryption, redaction, secret detection, or secret storage;
 - duplicate environment declaration diagnostics;
 - repair, file writes, or in-place updates;

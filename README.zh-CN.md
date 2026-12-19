@@ -36,10 +36,19 @@ node ./src/cli.js check ./examples/local.env --contract ./examples/env.contract.
 node ./src/cli.js check ./.env --contract ./env.contract.json
 ```
 
-从仓库安装后，可通过 `envstencil` 可执行文件使用相同的三种调用形态：
+如需从现有环境文件起草合同，可把只含键名的结果写入文件，并在用于 CI 前人工复核：
+
+```sh
+node ./src/cli.js contract ./.env.example > ./env.contract.json
+```
+
+该命令只解析指定文件并输出排序后的键名，不会输出环境变量值。
+
+从仓库安装后，可通过 `envstencil` 可执行文件使用相同的四种调用形态：
 
 ```text
 envstencil check <env-file> --contract <contract.json>
+envstencil contract <env-file>
 envstencil --help
 envstencil --version
 ```
@@ -62,6 +71,8 @@ envstencil --version
 
 两份输入都必须是严格 UTF-8，且不得以 UTF-8 BOM 开头。两次读取并发执行，并在进入校验前全部结束；两份输入同时读取失败时，固定优先报告环境文件错误。读取可能更新文件访问时间。这些检查可减少意外竞态。恶意并发文件系统变化不在 EnvStencil 的安全边界内。
 
+生成的合同 JSON 连同末尾 LF 也受相同的 1,048,576 字节上限约束。若完整输出超过上限，`contract` 以状态 `2` 退出且标准输出保持为空，因此每份成功生成的合同都能被后续检查读取。
+
 ## 输出与退出码
 
 每次完整检查都会向标准输出写入一个紧凑 JSON 对象并以 LF 结尾。对象键顺序固定：
@@ -70,11 +81,17 @@ envstencil --version
 {"missing":[],"unexpected":[]}
 ```
 
-两个数组只包含键名，并按原始 UTF-8 字节排序。退出状态如下：
+`contract` 输出同样紧凑、以 LF 结尾且可供后续检查直接读取的合同：
+
+```json
+{"schemaVersion":1,"keys":["DATABASE_URL","NODE_ENV"]}
+```
+
+所有数组都只包含键名，并按原始 UTF-8 字节排序。退出状态如下：
 
 | 状态 | 含义 |
 | ---: | --- |
-| `0` | 两个键集合完全一致，或 `--help`/`--version` 成功完成。 |
+| `0` | 两个键集合完全一致，或 `contract`/`--help`/`--version` 成功完成。 |
 | `1` | 检查已完成，但两个键集合不同。 |
 | `2` | 调用、路径、I/O、UTF-8、JSON、合同或环境文件解析失败。 |
 
@@ -82,7 +99,7 @@ envstencil --version
 
 ## 安全边界
 
-EnvStencil 只能证明两个解析后的键集合一致。它不能证明文件由谁创建，不能证明值安全或正确，也不能证明合同完整。键名和文件路径本身也可能敏感，应相应保护结果日志和合同文件。
+EnvStencil 只能证明两个解析后的键集合一致。它不能证明文件由谁创建，不能证明值安全或正确，也不能证明合同完整。生成的合同只反映读取时指定环境文件中的键名，使用前必须复核。键名和文件路径本身也可能敏感，应相应保护结果日志和合同文件。
 
 漏洞报告方式与完整边界见 [SECURITY.md](SECURITY.md)。
 
@@ -104,7 +121,7 @@ EnvStencil 不提供：
 
 - 值、类型、默认值、格式或强度校验；
 - 变量展开或 `process.env` 加载；
-- 从源码、目录扫描或 profile 推断合同；
+- 从源码、目录扫描或 profile 推断合同；生成合同只读取一个明确指定的环境文件；
 - 加密、脱敏、秘密检测或秘密存储；
 - 环境文件重复声明诊断；
 - 修复、文件写入或原地更新；

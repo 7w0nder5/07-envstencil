@@ -148,6 +148,7 @@ try {
     help.stdout,
     `Usage:
   envstencil check <env-file> --contract <contract.json>
+  envstencil contract <env-file>
   envstencil --help
   envstencil --version
 `,
@@ -168,6 +169,15 @@ try {
     '{"schemaVersion":1,"keys":["ALPHA","BETA"]}\n',
     "utf8",
   );
+
+  const generated = runEnvStencil(["contract", environment]);
+  assert.equal(
+    generated.stdout,
+    '{"schemaVersion":1,"keys":["ALPHA","BETA"]}\n',
+  );
+  assert.equal(generated.stderr, "");
+  assert.equal(`${generated.stdout}${generated.stderr}`.includes(firstSecret), false);
+  assert.equal(`${generated.stdout}${generated.stderr}`.includes(secondSecret), false);
 
   const matched = runEnvStencil(["check", environment, "--contract", contract]);
   assert.equal(matched.stdout, '{"missing":[],"unexpected":[]}\n');

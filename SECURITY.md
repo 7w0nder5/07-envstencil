@@ -13,7 +13,7 @@ Include the EnvStencil version, Node.js version, operating system, exact command
 ## Security boundary
 
 - EnvStencil has no runtime dependencies, network calls, telemetry, file writes, repair operation, or `process.env` mutation.
-- It compares only the key set parsed from one explicitly named environment file with one explicitly named JSON contract. It does not infer whether the contract is complete.
+- It compares the key set parsed from one explicitly named environment file with one explicitly named JSON contract. The `contract` command can copy a selected file's sorted key names into the contract shape, but it does not infer whether that set is complete.
 - The environment and contract leaves must be ordinary files and not symbolic links. Symbolic links in parent path components are allowed to resolve.
 - Each input is bounded to 1,048,576 raw bytes and must be strict UTF-8 without a UTF-8 BOM. Contract JSON rejects duplicate object member names, extra top-level fields, invalid keys, duplicate keys, and unsorted keys.
 - File identity, type, size, modification time, and change time are checked around bounded reads. These checks detect ordinary changes but do not provide a sandbox against a hostile concurrently changing file system.

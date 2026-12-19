@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { HELP_TEXT } from "../src/cli.js";
+import { MAX_INPUT_BYTES } from "../src/input.js";
 import {
   runCli,
   temporaryDirectory,
@@ -39,6 +40,56 @@ test("matching check emits the exact result and exits zero", async (t) => {
   );
 });
 
+test("contract emits sorted names without environment values", async (t) => {
+  const directory = await temporaryDirectory(t);
+  const environment = path.join(directory, "values.env");
+  const firstSecret = "VALUE_MUST_NEVER_APPEAR_4A91";
+  const secondSecret = "OTHER_VALUE_MUST_NEVER_APPEAR_7C20";
+  await writeFile(
+    environment,
+    `B=${firstSecret}\nA=${secondSecret}\n`,
+    "utf8",
+  );
+
+  const result = runCli(["contract", environment]);
+  assertStreams(
+    result,
+    0,
+    '{"schemaVersion":1,"keys":["A","B"]}\n',
+    "",
+  );
+  assert.equal(`${result.stdout}${result.stderr}`.includes(firstSecret), false);
+  assert.equal(`${result.stdout}${result.stderr}`.includes(secondSecret), false);
+
+  const generatedContract = path.join(directory, "generated.contract.json");
+  await writeFile(generatedContract, result.stdout, "utf8");
+  assertStreams(
+    runCli(["check", environment, "--contract", generatedContract]),
+    0,
+    '{"missing":[],"unexpected":[]}\n',
+    "",
+  );
+});
+
+test("contract rejects output too large to read back", async (t) => {
+  const directory = await temporaryDirectory(t);
+  const environment = path.join(directory, "many-keys.env");
+  const keys = Array.from({ length: 131_070 }, (_, index) =>
+    `K${index.toString(36).padStart(4, "0")}`);
+  const source = keys.map((key) => `${key}=\n`).join("");
+  const serialized = `${JSON.stringify({ schemaVersion: 1, keys })}\n`;
+  assert.ok(Buffer.byteLength(source) < MAX_INPUT_BYTES);
+  assert.ok(Buffer.byteLength(serialized) > MAX_INPUT_BYTES);
+  await writeFile(environment, source, "utf8");
+
+  assertStreams(
+    runCli(["contract", environment]),
+    2,
+    "",
+    `envstencil: generated contract exceeds ${MAX_INPUT_BYTES} bytes\n`,
+  );
+});
+
 test("different check emits sorted keys and exits one", async (t) => {
   const directory = await temporaryDirectory(t);
   const environment = path.join(directory, "values.env");
@@ -63,6 +114,8 @@ test("all other invocation shapes fail with the exact diagnostic", () => {
     ["check", "file.env", "--contract"],
     ["check", "file.env", "--policy", "contract.json"],
     ["check", "file.env", "--contract", "contract.json", "extra"],
+    ["contract"],
+    ["contract", "file.env", "extra"],
   ]) {
     assertStreams(runCli(args), 2, "", expected);
   }
@@ -99,6 +152,18 @@ test("invalid keys and differences never expose environment values", async (t) =
     "envstencil: environment file contains an invalid key name\n",
   );
   assert.equal(`${rejected.stdout}${rejected.stderr}`.includes(firstSecret), false);
+
+  const contractRejected = runCli(["contract", invalid]);
+  assertStreams(
+    contractRejected,
+    2,
+    "",
+    "envstencil: environment file contains an invalid key name\n",
+  );
+  assert.equal(
+    `${contractRejected.stdout}${contractRejected.stderr}`.includes(firstSecret),
+    false,
+  );
 
   const differed = runCli(["check", different, "--contract", contract]);
   assertStreams(

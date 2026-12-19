@@ -46,3 +46,11 @@ export async function checkEnvironment(environmentInput, contractInput) {
   const actualKeys = parseEnvironmentKeys(environmentResult.value);
   return compareKeySets(expectedKeys, actualKeys);
 }
+
+export async function createEnvironmentContract(environmentInput) {
+  const environment = await readInputFile(environmentInput, "environment file");
+  return {
+    schemaVersion: 1,
+    keys: parseEnvironmentKeys(environment),
+  };
+}

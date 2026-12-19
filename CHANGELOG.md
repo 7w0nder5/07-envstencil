@@ -2,6 +2,10 @@
 
 All notable changes to EnvStencil are recorded in this file.
 
+## Unreleased
+
+- Added `envstencil contract <env-file>` to produce a sorted, value-free contract from one explicitly selected environment file.
+
 ## 0.1.0 - 2026-12-02
 
 - Added exact environment-key-set checks against an explicit JSON contract using stable Node.js `util.parseEnv` semantics.

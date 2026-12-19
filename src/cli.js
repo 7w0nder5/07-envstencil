@@ -2,11 +2,13 @@
 
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { checkEnvironment } from "./core.js";
+import { checkEnvironment, createEnvironmentContract } from "./core.js";
 import { EnvStencilError } from "./errors.js";
+import { MAX_INPUT_BYTES } from "./input.js";
 
 export const HELP_TEXT = `Usage:
   envstencil check <env-file> --contract <contract.json>
+  envstencil contract <env-file>
   envstencil --help
   envstencil --version
 `;
@@ -36,6 +38,13 @@ export function parseArguments(argv) {
   ) {
     return { command: "check", environment: argv[1], contract: argv[3] };
   }
+  if (
+    argv.length === 2
+    && argv[0] === "contract"
+    && argv[1].length > 0
+  ) {
+    return { command: "contract", environment: argv[1] };
+  }
   throw invocationError();
 }
 
@@ -48,6 +57,18 @@ export async function run(argv, streams = process) {
     }
     if (parsed.command === "version") {
       streams.stdout.write(`${VERSION}\n`);
+      return 0;
+    }
+    if (parsed.command === "contract") {
+      const contract = await createEnvironmentContract(parsed.environment);
+      const output = `${JSON.stringify(contract)}\n`;
+      if (Buffer.byteLength(output) > MAX_INPUT_BYTES) {
+        throw new EnvStencilError(
+          "CONTRACT_OUTPUT_TOO_LARGE",
+          `generated contract exceeds ${MAX_INPUT_BYTES} bytes`,
+        );
+      }
+      streams.stdout.write(output);
       return 0;
     }
 
