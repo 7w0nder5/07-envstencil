@@ -207,6 +207,34 @@ test("reader requests bounded chunks", async (t) => {
   assert.equal(readBuffers.size, 1);
 });
 
+test("the first file cannot go stale while the other input is still being read", async (t) => {
+  const directory = await temporaryDirectory(t);
+  const environment = path.join(directory, "values.env");
+  await fs.writeFile(environment, "A=original\n");
+  const contract = await writeContract(directory, ["A"]);
+  const resolvedEnvironment = await fs.realpath(environment);
+  const open = fs.open.bind(fs);
+  const closed = Promise.withResolvers();
+  t.mock.method(fs, "open", async (file, ...args) => {
+    const handle = await open(file, ...args);
+    const close = handle.close.bind(handle);
+    if (file === resolvedEnvironment) {
+      handle.close = async () => {
+        await close();
+        closed.resolve();
+      };
+    } else {
+      handle.close = async () => {
+        await close();
+        await closed.promise;
+        await fs.appendFile(environment, "B=changed\n");
+      };
+    }
+    return handle;
+  });
+  await assert.rejects(checkEnvironment(environment, contract), hasErrorCode("INPUT_CHANGED"));
+});
+
 test("reader rejects a file that changes during the read", async (t) => {
   const directory = await temporaryDirectory(t);
   const input = path.join(directory, "changing.env");

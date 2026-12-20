@@ -69,7 +69,7 @@ Environment syntax follows Node.js's stable [`util.parseEnv`](https://nodejs.org
 
 The environment file and contract file must each be an ordinary leaf file, not a symbolic link. Symbolic links in parent path components may resolve normally. Each raw input may be at most 1,048,576 bytes; a larger file is rejected before parsing. Reads are bounded and the file type, size, device, inode, modification time, and change time are checked around the read. A change during the read is an error.
 
-Both inputs must be strict UTF-8 and must not start with a UTF-8 BOM. The two reads run concurrently and finish before validation proceeds. When both reads fail, the environment-file diagnostic has fixed priority. Reading can update file access times. These checks reduce accidental races. Hostile concurrent filesystem changes remain outside EnvStencil's security boundary.
+Both inputs must be strict UTF-8 and must not start with a UTF-8 BOM. The two reads run concurrently. Both original paths are checked again after the slower read finishes, before key comparison. When both reads fail, the environment-file diagnostic has fixed priority. Reading can update file access times. These checks reduce accidental races. Hostile concurrent filesystem changes remain outside EnvStencil's security boundary.
 
 Generated contract JSON, including its final LF, is limited to the same 1,048,576-byte boundary. If it would be larger, `contract` exits with status `2` and leaves standard output empty, so every successful output remains readable by a later check.
 

@@ -1,6 +1,6 @@
 import { parseContract } from "./contract.js";
 import { parseEnvironmentKeys } from "./environment.js";
-import { readInputFile } from "./input.js";
+import { readInputFile, readInputSnapshot, verifyInputSnapshot } from "./input.js";
 import { compareUtf8 } from "./keys.js";
 
 export function compareKeySets(expectedKeys, actualKeys) {
@@ -36,14 +36,17 @@ export function compareKeySets(expectedKeys, actualKeys) {
 
 export async function checkEnvironment(environmentInput, contractInput) {
   const [environmentResult, contractResult] = await Promise.allSettled([
-    readInputFile(environmentInput, "environment file"),
-    readInputFile(contractInput, "contract file"),
+    readInputSnapshot(environmentInput, "environment file"),
+    readInputSnapshot(contractInput, "contract file"),
   ]);
   if (environmentResult.status === "rejected") throw environmentResult.reason;
   if (contractResult.status === "rejected") throw contractResult.reason;
 
-  const expectedKeys = parseContract(contractResult.value);
-  const actualKeys = parseEnvironmentKeys(environmentResult.value);
+  // Either input may have changed while the other reader was still active.
+  await verifyInputSnapshot(environmentResult.value);
+  await verifyInputSnapshot(contractResult.value);
+  const expectedKeys = parseContract(contractResult.value.text);
+  const actualKeys = parseEnvironmentKeys(environmentResult.value.text);
   return compareKeySets(expectedKeys, actualKeys);
 }
 

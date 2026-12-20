@@ -46,6 +46,17 @@ function changed(label) {
 }
 
 export async function readInputFile(input, label) {
+  const snapshot = await readInputSnapshot(input, label);
+  await verifyInputSnapshot(snapshot);
+  return snapshot.text;
+}
+
+export async function verifyInputSnapshot({ requested, label, initialStats }) {
+  const finalStats = await inspect(requested, label);
+  if (!sameSnapshot(initialStats, finalStats)) throw changed(label);
+}
+
+export async function readInputSnapshot(input, label) {
   const requested = path.resolve(input);
   const initialStats = await inspect(requested, label);
   assertRegularFile(initialStats, label, requested);
@@ -141,7 +152,8 @@ export async function readInputFile(input, label) {
   }
 
   try {
-    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+    const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+    return { requested, label, initialStats, text };
   } catch (cause) {
     throw new EnvStencilError(
       "INVALID_INPUT_UTF8",
