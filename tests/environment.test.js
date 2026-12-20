@@ -5,6 +5,7 @@ import test from "node:test";
 import { parseEnv } from "node:util";
 import { checkEnvironment, compareKeySets } from "../src/core.js";
 import { parseEnvironmentKeys } from "../src/environment.js";
+import { compareUtf8 } from "../src/keys.js";
 import { hasErrorCode, temporaryDirectory, writeContract } from "./helpers.js";
 
 test("environment parsing follows Node comments, export, quotes, and multiline rules", () => {
@@ -46,6 +47,18 @@ test("key comparison emits byte-sorted missing and unexpected arrays", () => {
     { missing: ["A", "M"], unexpected: ["B", "a"] },
   );
   assert.deepEqual(compareKeySets([], []), { missing: [], unexpected: [] });
+});
+
+test("validated key ordering does not allocate UTF-8 buffers per comparison", () => {
+  const originalFrom = Buffer.from;
+  Buffer.from = () => assert.fail("valid ASCII keys do not need encoding");
+  try {
+    assert.equal(compareUtf8("A9", "A_"), -1);
+    assert.equal(compareUtf8("Z", "_"), -1);
+    assert.equal(compareUtf8("same", "same"), 0);
+  } finally {
+    Buffer.from = originalFrom;
+  }
 });
 
 test("a full unmatched tail can contain 130,000 keys within the input limit", () => {
