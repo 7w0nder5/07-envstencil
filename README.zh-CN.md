@@ -16,6 +16,12 @@ node ./src/cli.js check ./examples/local.env --contract ./examples/env.contract.
 {"missing":["DATABASE_URL"],"unexpected":[]}
 ```
 
+## 变量缺失，还是值配置错误？
+
+示例缺少 `DATABASE_URL`。在临时副本中补齐键名后重新检查。通过只说明键名集合一致，数据库能否连通需要另行验证。
+
+[样例配置](examples/local.env) · [键名清单](examples/env.contract.json) · [解析逻辑](src/environment.js) · [测试](tests/environment.test.js)
+
 ## 检查自己的配置
 
 创建 `env.contract.json` 等合同文件：
@@ -138,3 +144,8 @@ npm pack --dry-run
 ```
 
 本仓库采用 [MIT License](LICENSE)，版本记录见 [CHANGELOG.md](CHANGELOG.md)。
+
+
+---
+
+[全部项目](https://github.com/7w0nder5)　·　[持续集成](https://github.com/7w0nder5/07-envstencil/actions)

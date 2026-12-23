@@ -16,6 +16,12 @@ node ./src/cli.js check ./examples/local.env --contract ./examples/env.contract.
 {"missing":["DATABASE_URL"],"unexpected":[]}
 ```
 
+## What does a passing file guarantee?
+
+The sample omits `DATABASE_URL`. Add the key in a scratch copy and run again. A matching key set leaves the value and database connectivity unchecked.
+
+[Example](examples/local.env) · [Contract](examples/env.contract.json) · [Parser](src/environment.js) · [Tests](tests/environment.test.js)
+
 ## Check your own configuration
 
 Create a contract such as `env.contract.json`:
@@ -138,3 +144,8 @@ npm pack --dry-run
 ```
 
 The repository is licensed under the [MIT License](LICENSE). Release history is recorded in [CHANGELOG.md](CHANGELOG.md).
+
+
+---
+
+[Project index](https://github.com/7w0nder5)　·　[CI runs](https://github.com/7w0nder5/07-envstencil/actions)
