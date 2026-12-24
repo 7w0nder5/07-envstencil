@@ -22,6 +22,8 @@ The sample omits `DATABASE_URL`. Add the key in a scratch copy and run again. A 
 
 [Example](examples/local.env) · [Contract](examples/env.contract.json) · [Parser](src/environment.js) · [Tests](tests/environment.test.js)
 
+Run `node scripts/demo.js` from the source tree. The first temporary file omits `DATABASE_URL` and adds `DEPLOY_REGION`, so the check exits `1`. The second uses `DATABASE_URL=` and drops the extra key. It passes even though the URL is empty. The script checks both outputs and removes its temporary inputs.
+
 ## Check your own configuration
 
 Create a contract such as `env.contract.json`:

@@ -22,6 +22,8 @@ node ./src/cli.js check ./examples/local.env --contract ./examples/env.contract.
 
 [样例配置](examples/local.env) · [键名清单](examples/env.contract.json) · [解析逻辑](src/environment.js) · [测试](tests/environment.test.js)
 
+在源码根目录运行 `node scripts/demo.js`。第一次，临时样本少了 `DATABASE_URL`，同时多出 `DEPLOY_REGION`，检查返回 `1`。第二次删掉多余键，补入空值 `DATABASE_URL=`，检查就返回 `0`。这两次检查只读取自动生成的样本，脚本会核对实际输出并清理临时文件。
+
 ## 检查自己的配置
 
 创建 `env.contract.json` 等合同文件：
