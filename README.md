@@ -26,6 +26,14 @@ Run `npm run demo` from the source tree. The first temporary file omits `DATABAS
 
 ## Check your own configuration
 
+For a deployment where a blank setting would break startup, append `--require-nonempty` to the check.
+
+```sh
+node ./src/cli.js check ./.env --contract ./env.contract.json --require-nonempty
+```
+
+For `DATABASE_URL=` and `NODE_ENV=production`, the contract below gives `{"missing":[],"unexpected":[],"empty":["DATABASE_URL"]}` and exit code 1. Only required names present in the file can appear in `empty`. The last parsed declaration wins. Quoted whitespace counts as blank, while `0` and `false` count as filled. Default checks keep the two-field result.
+
 Create a contract such as `env.contract.json`:
 
 ```json
@@ -55,7 +63,7 @@ This command parses only the selected file and writes sorted key names. It never
 When installed from the repository, the same four invocation forms are available through the `envstencil` executable:
 
 ```text
-envstencil check <env-file> --contract <contract.json>
+envstencil check <env-file> --contract <contract.json> [--require-nonempty]
 envstencil contract <env-file>
 envstencil --help
 envstencil --version
@@ -99,15 +107,15 @@ All arrays contain key names only and are sorted by raw UTF-8 bytes. Exit status
 
 | Status | Meaning |
 | ---: | --- |
-| `0` | The key sets match, or `contract`/`--help`/`--version` completed. |
-| `1` | The check completed and the key sets differ. |
+| `0` | No differences or requested blank-value failures, or `contract`/`--help`/`--version` completed. |
+| `1` | Key sets differ or the requested nonempty check found a blank required value. |
 | `2` | Invocation, path, I/O, UTF-8, JSON, contract, or environment parsing failed. |
 
 On status `2`, standard output is empty and standard error is one line in the form `envstencil: ...`. Diagnostics do not include environment values or raw upstream parser errors. They can include file paths.
 
 ## Security boundary
 
-EnvStencil proves only that two parsed key sets match. It does not prove who created either file, whether values are safe or correct, or whether the contract is complete. A generated contract reflects only the selected environment file at read time and must be reviewed before use. Key names and file paths can themselves be sensitive; protect result logs and contracts accordingly.
+EnvStencil compares parsed key sets and optionally flags blank required values. It does not prove who created either file, whether values are safe or correct, or whether the contract is complete. A generated contract reflects only the selected environment file at read time and must be reviewed before use. Key names and file paths can themselves be sensitive. Protect result logs and contracts accordingly.
 
 See [SECURITY.md](SECURITY.md) for vulnerability reporting guidance and the complete boundary.
 
@@ -127,7 +135,7 @@ EnvStencil is not a drop-in replacement for any of these tools.
 
 EnvStencil does not provide:
 
-- value, type, default, format, or strength validation;
+- type, default, format, or strength validation;
 - variable expansion or `process.env` loading;
 - contract inference from source code, directory scans, or profiles; generation reads one explicitly selected environment file;
 - encryption, redaction, secret detection, or secret storage;

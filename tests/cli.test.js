@@ -104,6 +104,23 @@ test("different check emits sorted keys and exits one", async (t) => {
   );
 });
 
+test("a deployment can reject blank required values without exposing any value", async (t) => {
+  const directory = await temporaryDirectory(t);
+  const environment = path.join(directory, "deployment.env");
+  const contract = await writeContract(directory, ["A", "B", "C", "D", "E", "constructor"]);
+  const args = ["check", environment, "--contract", contract];
+  await writeFile(environment, "E=0\nB=private-value\nA='  '\nD=\nD=1\nB=\nEXTRA=\nC=' \n '\n");
+  assertStreams(runCli([...args, "--require-nonempty"]), 1,
+    '{"missing":["constructor"],"unexpected":["EXTRA"],"empty":["A","B","C"]}\n', "");
+  await writeFile(environment, "constructor=1\nA=\nB=0\nC=false\nD=private-value\nE=1\n");
+  assertStreams(runCli(args), 0, '{"missing":[],"unexpected":[]}\n', "");
+  assertStreams(runCli([...args, "--require-nonempty"]), 1,
+    '{"missing":[],"unexpected":[],"empty":["A"]}\n', "");
+  await writeFile(environment, "constructor=1\nA=0\nB=0\nC=false\nD=private-value\nE=1\n");
+  assertStreams(runCli([...args, "--require-nonempty"]), 0,
+    '{"missing":[],"unexpected":[],"empty":[]}\n', "");
+});
+
 test("all other invocation shapes fail with the exact diagnostic", () => {
   const expected = "envstencil: invalid invocation; run envstencil --help\n";
   for (const args of [
@@ -114,6 +131,7 @@ test("all other invocation shapes fail with the exact diagnostic", () => {
     ["check", "file.env", "--contract"],
     ["check", "file.env", "--policy", "contract.json"],
     ["check", "file.env", "--contract", "contract.json", "extra"],
+    ["check", "file.env", "--contract", "contract.json", "--require-nonempty", "--require-nonempty"],
     ["contract"],
     ["contract", "file.env", "extra"],
   ]) {

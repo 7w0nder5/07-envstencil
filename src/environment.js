@@ -2,10 +2,10 @@ import { parseEnv } from "node:util";
 import { EnvStencilError } from "./errors.js";
 import { assertValidKey, compareUtf8 } from "./keys.js";
 
-export function parseEnvironmentKeys(source) {
-  let keys;
+export function inspectEnvironment(source, requiredKeys) {
+  let values;
   try {
-    keys = Object.keys(parseEnv(source));
+    values = parseEnv(source);
   } catch {
     throw new EnvStencilError(
       "INVALID_ENVIRONMENT_FILE",
@@ -13,9 +13,19 @@ export function parseEnvironmentKeys(source) {
     );
   }
 
+  const keys = Object.keys(values);
   for (const key of keys) {
     assertValidKey(key, "environment file");
   }
   keys.sort(compareUtf8);
-  return keys;
+  if (!requiredKeys) return { keys };
+  // Only disclose the names of required keys. Missing and unexpected keys
+  // already have their own categories in the report.
+  const empty = requiredKeys.filter((key) =>
+    Object.hasOwn(values, key) && values[key].trim().length === 0);
+  return { keys, empty };
+}
+
+export function parseEnvironmentKeys(source) {
+  return inspectEnvironment(source).keys;
 }

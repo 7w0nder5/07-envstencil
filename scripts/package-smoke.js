@@ -147,7 +147,7 @@ try {
   assert.equal(
     help.stdout,
     `Usage:
-  envstencil check <env-file> --contract <contract.json>
+  envstencil check <env-file> --contract <contract.json> [--require-nonempty]
   envstencil contract <env-file>
   envstencil --help
   envstencil --version
@@ -182,6 +182,10 @@ try {
   const matched = runEnvStencil(["check", environment, "--contract", contract]);
   assert.equal(matched.stdout, '{"missing":[],"unexpected":[]}\n');
   assert.equal(matched.stderr, "");
+  await writeFile(environment, "ALPHA=0\nBETA=\n", "utf8");
+  const strict = runEnvStencil(["check", environment, "--contract", contract, "--require-nonempty"], 1);
+  assert.equal(strict.stdout, '{"missing":[],"unexpected":[],"empty":["BETA"]}\n');
+  assert.equal(strict.stderr, "");
   assert.equal(`${matched.stdout}${matched.stderr}`.includes(firstSecret), false);
   assert.equal(`${matched.stdout}${matched.stderr}`.includes(secondSecret), false);
 

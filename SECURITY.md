@@ -21,4 +21,4 @@ Include the EnvStencil version, Node.js version, operating system, exact command
 - Completed results contain key names. I/O diagnostics can contain file paths. Both can disclose sensitive structure even though values and raw upstream parser errors are omitted.
 - Reading inputs can update their file-system access times.
 
-EnvStencil does not validate value presence, type, format, strength, or safety; encrypt or redact secrets; identify secret material; authenticate either input; or prove the origin of a file. Do not use it as the sole control for reviewing or protecting environment configuration.
+With the optional nonempty check, the report also reveals which required keys have blank values after trimming. EnvStencil cannot validate types, formats, strength, safety or file origin. Do not use it as the sole control for reviewing or protecting environment configuration.

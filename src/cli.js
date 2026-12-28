@@ -7,7 +7,7 @@ import { EnvStencilError } from "./errors.js";
 import { MAX_INPUT_BYTES } from "./input.js";
 
 export const HELP_TEXT = `Usage:
-  envstencil check <env-file> --contract <contract.json>
+  envstencil check <env-file> --contract <contract.json> [--require-nonempty]
   envstencil contract <env-file>
   envstencil --help
   envstencil --version
@@ -30,13 +30,13 @@ export function parseArguments(argv) {
     return { command: "version" };
   }
   if (
-    argv.length === 4
+    (argv.length === 4 || (argv.length === 5 && argv[4] === "--require-nonempty"))
     && argv[0] === "check"
     && argv[1].length > 0
     && argv[2] === "--contract"
     && argv[3].length > 0
   ) {
-    return { command: "check", environment: argv[1], contract: argv[3] };
+    return { command: "check", environment: argv[1], contract: argv[3], requireNonempty: argv.length === 5 };
   }
   if (
     argv.length === 2
@@ -72,9 +72,11 @@ export async function run(argv, streams = process) {
       return 0;
     }
 
-    const result = await checkEnvironment(parsed.environment, parsed.contract);
+    const result = await checkEnvironment(parsed.environment, parsed.contract, {
+      requireNonempty: parsed.requireNonempty,
+    });
     streams.stdout.write(`${JSON.stringify(result)}\n`);
-    return result.missing.length === 0 && result.unexpected.length === 0 ? 0 : 1;
+    return Object.values(result).some((keys) => keys.length > 0) ? 1 : 0;
   } catch (error) {
     const message = error instanceof EnvStencilError
       ? error.message

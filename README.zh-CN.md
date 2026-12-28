@@ -18,7 +18,13 @@ node ./src/cli.js check ./examples/local.env --contract ./examples/env.contract.
 
 ## 变量缺失，还是值配置错误？
 
-示例缺少 `DATABASE_URL`。在临时副本中补齐键名后重新检查。通过只说明键名集合一致，数据库能否连通需要另行验证。
+示例缺少 `DATABASE_URL`。默认检查只核对键名。若部署时不能接受空值，在命令末尾加上 `--require-nonempty`。
+
+```sh
+node ./src/cli.js check ./.env --contract ./env.contract.json --require-nonempty
+```
+
+用下文的清单核对 `DATABASE_URL=` 和 `NODE_ENV=production` 时，返回 `{"missing":[],"unexpected":[],"empty":["DATABASE_URL"]}`，退出码为 1。只有文件中已声明的必需键会列在 `empty` 中。重复声明取最后一次解析结果，引号内纯空白算空值，`0` 和 `false` 算已填写。数据库能否连通需要另行验证。
 
 [样例配置](examples/local.env) · [键名清单](examples/env.contract.json) · [解析逻辑](src/environment.js) · [测试](tests/environment.test.js)
 
@@ -55,7 +61,7 @@ node ./src/cli.js contract ./.env.example > ./env.contract.json
 从仓库安装后，可通过 `envstencil` 可执行文件使用相同的四种调用形态：
 
 ```text
-envstencil check <env-file> --contract <contract.json>
+envstencil check <env-file> --contract <contract.json> [--require-nonempty]
 envstencil contract <env-file>
 envstencil --help
 envstencil --version
@@ -99,15 +105,15 @@ envstencil --version
 
 | 状态 | 含义 |
 | ---: | --- |
-| `0` | 两个键集合完全一致，或 `contract`/`--help`/`--version` 成功完成。 |
-| `1` | 检查已完成，但两个键集合不同。 |
+| `0` | 键名一致且通过指定的检查，或 `contract`/`--help`/`--version` 成功完成。 |
+| `1` | 键名集合不同，或启用非空检查时发现必需键为空。 |
 | `2` | 调用、路径、I/O、UTF-8、JSON、合同或环境文件解析失败。 |
 
 状态为 `2` 时，标准输出为空，标准错误仅有一行，格式为 `envstencil: ...`。诊断不包含环境变量值或上游解析器的原始错误，但可能包含文件路径。
 
 ## 安全边界
 
-EnvStencil 只能证明两个解析后的键集合一致。它不能证明文件由谁创建，不能证明值安全或正确，也不能证明合同完整。生成的合同只反映读取时指定环境文件中的键名，使用前必须复核。键名和文件路径本身也可能敏感，应相应保护结果日志和合同文件。
+EnvStencil 核对键名，并可按需指出空值。它不能证明文件由谁创建，不能证明值安全或正确，也不能证明合同完整。生成的合同只反映读取时指定环境文件中的键名，使用前必须复核。键名和文件路径本身也可能敏感，应相应保护结果日志和合同文件。
 
 漏洞报告方式与完整边界见 [SECURITY.md](SECURITY.md)。
 
@@ -127,7 +133,7 @@ EnvStencil 不能直接替代上述任何工具。
 
 EnvStencil 不提供：
 
-- 值、类型、默认值、格式或强度校验；
+- 类型、默认值、格式或强度校验。
 - 变量展开或 `process.env` 加载；
 - 从源码、目录扫描或 profile 推断合同；生成合同只读取一个明确指定的环境文件；
 - 加密、脱敏、秘密检测或秘密存储；

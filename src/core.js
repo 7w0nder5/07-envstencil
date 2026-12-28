@@ -1,5 +1,5 @@
 import { parseContract } from "./contract.js";
-import { parseEnvironmentKeys } from "./environment.js";
+import { inspectEnvironment, parseEnvironmentKeys } from "./environment.js";
 import { readInputFile, readInputSnapshot, verifyInputSnapshot } from "./input.js";
 import { compareUtf8 } from "./keys.js";
 
@@ -34,7 +34,7 @@ export function compareKeySets(expectedKeys, actualKeys) {
   return { missing, unexpected };
 }
 
-export async function checkEnvironment(environmentInput, contractInput) {
+export async function checkEnvironment(environmentInput, contractInput, { requireNonempty = false } = {}) {
   const [environmentResult, contractResult] = await Promise.allSettled([
     readInputSnapshot(environmentInput, "environment file"),
     readInputSnapshot(contractInput, "contract file"),
@@ -46,8 +46,13 @@ export async function checkEnvironment(environmentInput, contractInput) {
   await verifyInputSnapshot(environmentResult.value);
   await verifyInputSnapshot(contractResult.value);
   const expectedKeys = parseContract(contractResult.value.text);
-  const actualKeys = parseEnvironmentKeys(environmentResult.value.text);
-  return compareKeySets(expectedKeys, actualKeys);
+  const { keys, empty } = inspectEnvironment(
+    environmentResult.value.text,
+    requireNonempty ? expectedKeys : undefined,
+  );
+  const result = compareKeySets(expectedKeys, keys);
+  if (requireNonempty) result.empty = empty;
+  return result;
 }
 
 export async function createEnvironmentContract(environmentInput) {
